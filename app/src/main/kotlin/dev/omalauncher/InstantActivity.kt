@@ -1,5 +1,6 @@
 package dev.omalauncher
 
+import android.view.View
 import android.annotation.SuppressLint
 import android.app.ActivityManager
 import android.app.ActivityOptions
@@ -83,7 +84,7 @@ abstract class InstantActivity : ComponentActivity() {
         window.setBackgroundDrawable(Palette.background.toArgb().toDrawable())
         val decor = window.decorView
         decor.doOnPreDraw {
-            decor.viewTreeObserver.registerFrameCommitCallback {
+            decor.onFrameCommitted {
                 decor.post {
                     if (Build.VERSION.SDK_INT >= 30 && !leaving) setTranslucent(false)
                     onShown()
@@ -169,3 +170,7 @@ internal fun ComponentActivity.escapeAsBack(event: KeyEvent): Boolean {
 }
 
 private val escapesDown = Collections.newSetFromMap(WeakHashMap<ComponentActivity, Boolean>())
+
+private fun View.onFrameCommitted(run: () -> Unit) {
+    if (Build.VERSION.SDK_INT >= 29) viewTreeObserver.registerFrameCommitCallback { run() } else post { post { run() } }
+}

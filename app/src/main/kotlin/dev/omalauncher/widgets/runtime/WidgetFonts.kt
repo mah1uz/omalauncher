@@ -1,5 +1,6 @@
 package dev.omalauncher.widgets.runtime
 
+import android.os.Build
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
@@ -61,7 +62,7 @@ internal class WidgetFonts(
             "wOFF", "wOF2" -> throw IllegalStateException("is a WOFF web font, which Android can't read; use the TTF or OTF")
             else -> throw IllegalStateException("isn't a TTF or OTF font")
         }
-        android.graphics.fonts.Font.Builder(file).build()
+        if (Build.VERSION.SDK_INT >= 29) android.graphics.fonts.Font.Builder(file).build() else android.graphics.Typeface.createFromFile(file)
         // Compose picks a face per weight by fontWeight; one face alone it makes bold and italic itself.
         val axis = weightAxis(bytes) ?: return FontFamily(Font(file))
         val weights = (100..900 step 100).map { it.coerceIn(axis.first, axis.last) }.distinct()

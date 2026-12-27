@@ -1,5 +1,6 @@
 package dev.omalauncher.widgets.runtime
 
+import dev.omalauncher.graphics.decodeLegacy
 import android.content.ContentResolver
 import android.graphics.Bitmap
 import android.graphics.ImageDecoder
@@ -99,7 +100,14 @@ fun PickedImages.import(
     }
     val bitmap =
         try {
-            ImageDecoder.decodeBitmap(ImageDecoder.createSource(resolver, uri)) { decoder, info, _ ->
+            if (Build.VERSION.SDK_INT < 28) {
+                decodeLegacy({ resolver.openInputStream(uri) }) { w, h ->
+                    val longest = max(w, h)
+                    if (longest <= MAX_STILL_SIDE) return@decodeLegacy null
+                    val scale = MAX_STILL_SIDE.toDouble() / longest
+                    max(1, (w * scale).roundToInt()) to max(1, (h * scale).roundToInt())
+                } ?: return null
+            } else ImageDecoder.decodeBitmap(ImageDecoder.createSource(resolver, uri)) { decoder, info, _ ->
                 val longest = max(info.size.width, info.size.height)
                 if (longest > MAX_STILL_SIDE) {
                     val scale = MAX_STILL_SIDE.toDouble() / longest
@@ -122,6 +130,7 @@ private fun isAnimated(
     uri: Uri,
 ): Boolean {
     var animated = false
+    if (Build.VERSION.SDK_INT < 28) return false
     try {
         ImageDecoder.decodeDrawable(ImageDecoder.createSource(resolver, uri)) { _, info, _ ->
             animated = info.isAnimated

@@ -1,5 +1,8 @@
 package dev.omalauncher.widgets.render
 
+import java.io.IOException
+import dev.omalauncher.graphics.decodeLegacy
+import android.os.Build
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.ImageDecoder
@@ -85,7 +88,12 @@ internal object FrostCache {
         val screen = context.resources.displayMetrics
         val side = min(screen.widthPixels, screen.heightPixels) / SCALE
         val bmp =
-            ImageDecoder.decodeBitmap(ImageDecoder.createSource(file)) { decoder, info, _ ->
+            if (Build.VERSION.SDK_INT < 28) {
+                decodeLegacy({ file.inputStream() }) { w, h ->
+                    val scale = side.toFloat() / min(w, h)
+                    max(1, (w * scale).roundToInt()) to max(1, (h * scale).roundToInt())
+                } ?: throw IOException("cannot read $file")
+            } else ImageDecoder.decodeBitmap(ImageDecoder.createSource(file)) { decoder, info, _ ->
                 val scale = side.toFloat() / min(info.size.width, info.size.height)
                 decoder.setTargetSize(max(1, (info.size.width * scale).roundToInt()), max(1, (info.size.height * scale).roundToInt()))
                 decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE

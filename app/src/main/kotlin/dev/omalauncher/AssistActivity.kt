@@ -1,7 +1,8 @@
 package dev.omalauncher
 
+import dev.omalauncher.system.isDefaultAssistant
+import android.os.Build
 import android.app.KeyguardManager
-import android.app.role.RoleManager
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
@@ -65,6 +66,7 @@ class AssistActivity : InstantActivity() {
             opens++
             return
         }
+        if (Build.VERSION.SDK_INT < 26) return
         keyguard.requestDismissKeyguard(
             this,
             object : KeyguardManager.KeyguardDismissCallback() {
@@ -113,7 +115,7 @@ class AssistActivity : InstantActivity() {
             return true
         }
 
-        fun chosen(context: Context) = context.getSystemService(RoleManager::class.java).isRoleHeld(RoleManager.ROLE_ASSISTANT)
+        fun chosen(context: Context) = context.isDefaultAssistant()
 
         fun choose(context: Context) {
             val pages = listOf(Settings.ACTION_VOICE_INPUT_SETTINGS, Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS, Settings.ACTION_SETTINGS)

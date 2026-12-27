@@ -1,5 +1,6 @@
 package dev.omalauncher
 
+import android.os.Build
 import android.content.pm.LauncherApps
 import android.content.Context
 import android.os.Bundle
@@ -30,6 +31,7 @@ class PinShortcutActivity : ComponentActivity() {
             finish()
             return
         }
+        if (Build.VERSION.SDK_INT < 26) return finish()
         val request =
             getSystemService(LauncherApps::class.java)
                 .getPinItemRequest(intent)

@@ -111,7 +111,7 @@ class Volume(
      * BluetoothDevice.getBatteryLevel is a system API, open to apps' reflection, that only needs Bluetooth connect.
      */
     private fun battery(device: AudioDeviceInfo): Int? {
-        if (!granted) return null
+        if (!granted || Build.VERSION.SDK_INT < 28) return null
         val address = device.address?.takeIf { BluetoothAdapter.checkBluetoothAddress(it) } ?: return null
         val method = batteryLevel ?: return null
         return runCatching { method.invoke(adapter?.getRemoteDevice(address) ?: return null) as Int }

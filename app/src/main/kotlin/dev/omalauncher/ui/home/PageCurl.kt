@@ -1,5 +1,6 @@
 package dev.omalauncher.ui.home
 
+import dev.omalauncher.system.clipOut
 import android.content.ContentResolver
 import android.graphics.Bitmap
 import android.graphics.BitmapShader
@@ -669,7 +670,7 @@ private class CurlPainter {
         draw: () -> Unit,
     ) {
         val saved = canvas.save()
-        canvas.clipOutPath(folded)
+        canvas.clipOut(folded)
         draw()
         canvas.restoreToCount(saved)
     }
@@ -686,8 +687,8 @@ private class CurlPainter {
         }
         matrix.setTranslate(-left, 0f)
         val saved = canvas.save()
-        if (!outline.isFoldedInEveryRow()) canvas.clipOutPath(uncovered)
-        if (!backHidesFront) canvas.clipOutPath(folded)
+        if (!outline.isFoldedInEveryRow()) canvas.clipOut(uncovered)
+        if (!backHidesFront) canvas.clipOut(folded)
         for (row in 0..MESH_ROWS) if (outline.foldColumn[row] == MESH_COLUMNS) outline.onScreen[(row * (MESH_COLUMNS + 1) + MESH_COLUMNS) * 2] += EDGE_BLEED
         mesh(canvas, frontShader!!) { upper, lower -> 0 until maxOf(upper, lower) }
         canvas.restoreToCount(saved)

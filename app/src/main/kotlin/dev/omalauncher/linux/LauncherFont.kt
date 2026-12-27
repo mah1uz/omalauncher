@@ -1,5 +1,7 @@
 package dev.omalauncher.linux
 
+import androidx.annotation.RequiresApi
+import android.os.Build
 import android.content.res.Resources
 import android.graphics.Typeface
 import android.graphics.fonts.Font
@@ -28,7 +30,8 @@ class LauncherFont(
         SYSTEM_MONO.takeIf { File(it).isFile }?.let { withSymbols(listOf(Face(400, false, it)), guestPaths = false) } ?: FontFamily.Monospace
     }
 
-    private val symbols by lazy { listOf(single(R.font.noto_symbols), single(R.font.nerd_symbols)) }
+    @get:RequiresApi(29)
+    private val symbols by lazy @RequiresApi(29) { listOf(single(R.font.noto_symbols), single(R.font.nerd_symbols)) }
 
     private var shown: List<Face>? = null
 
@@ -102,6 +105,7 @@ class LauncherFont(
         faces: List<Face>,
         guestPaths: Boolean,
     ): FontFamily? {
+        if (Build.VERSION.SDK_INT < 29) return regularOnly(faces, guestPaths)
         val fonts =
             faces.mapNotNull { face ->
                 // Paths fontconfig in the guest gave, so read as the guest sees them.
@@ -127,6 +131,18 @@ class LauncherFont(
         }.onFailure { Log.w(TAG, "can't build the font", it) }.getOrNull()
     }
 
+    private fun regularOnly(
+        faces: List<Face>,
+        guestPaths: Boolean,
+    ): FontFamily? {
+        val face = faces.minByOrNull { abs(it.weight - 400) + if (it.italic) 1000 else 0 } ?: return null
+        val file = (if (guestPaths) proot.guestFile(face.path) else File(face.path)) ?: return null
+        return runCatching { FontFamily(androidx.compose.ui.text.font.Typeface(Typeface.createFromFile(file))) }
+            .onFailure { Log.w(TAG, "can't build the font", it) }
+            .getOrNull()
+    }
+
+    @RequiresApi(29)
     private fun single(font: Int) = android.graphics.fonts.FontFamily.Builder(Font.Builder(resources, font).build()).build()
 
     data class Face(

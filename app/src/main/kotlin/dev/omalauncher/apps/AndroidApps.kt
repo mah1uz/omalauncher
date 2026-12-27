@@ -1,5 +1,6 @@
 package dev.omalauncher.apps
 
+import androidx.annotation.RequiresApi
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
@@ -136,6 +137,7 @@ class AppLabels(
     }
 }
 
+@RequiresApi(25)
 fun shortcutLabel(info: ShortcutInfo) = (info.shortLabel ?: info.longLabel)?.toString()?.takeIf { it.isNotBlank() } ?: info.id
 
 class OfferedShortcut(
@@ -278,6 +280,7 @@ class AndroidAppCatalog(
                     shortcuts: List<ShortcutInfo>,
                     user: UserHandle,
                 ) {
+                    if (Build.VERSION.SDK_INT < 25) return
                     if (shortcuts.any { it.isPinned } || this@AndroidAppCatalog.shortcuts.any { it.ref.packageName == packageName && it.user == user }) reloadShortcuts(packageName, user)
                 }
             },
@@ -365,6 +368,7 @@ class AndroidAppCatalog(
     ) {
         if (resume(user)) return
         val options = openAnimation.options(LauncherStyle.appAnimation)
+        if (Build.VERSION.SDK_INT < 25) return
         runCatching { launcherApps.startShortcut(ref.packageName, ref.id, null, options, user) }
             .onFailure { Log.w(TAG, "cannot open shortcut $ref in $user", it) }
     }
@@ -373,10 +377,11 @@ class AndroidAppCatalog(
 
     private fun resume(user: UserHandle): Boolean {
         if (!userManager.isQuietModeEnabled(user)) return false
-        runCatching { userManager.requestQuietModeEnabled(false, user) }.onFailure { Log.w(TAG, "cannot resume profile $user", it) }
+        if (Build.VERSION.SDK_INT >= 28) runCatching { userManager.requestQuietModeEnabled(false, user) }.onFailure { Log.w(TAG, "cannot resume profile $user", it) }
         return true
     }
 
+    @RequiresApi(26)
     fun accept(request: LauncherApps.PinItemRequest): AndroidShortcut? {
         val info = request.shortcutInfo ?: return null
         // Throws if it was accepted already.
@@ -390,7 +395,7 @@ class AndroidAppCatalog(
 
     @WorkerThread
     fun offered(app: AndroidApp): List<OfferedShortcut> {
-        if (!listsShortcuts || paused(app.profile)) return emptyList()
+        if (Build.VERSION.SDK_INT < 25 || !listsShortcuts || paused(app.profile)) return emptyList()
         val query =
             ShortcutQuery()
                 .setPackage(app.component.packageName)
@@ -418,6 +423,7 @@ class AndroidAppCatalog(
         shortcut: OfferedShortcut,
         onPinned: (AndroidShortcut) -> Unit,
     ) {
+        if (Build.VERSION.SDK_INT < 25) return
         scope.launch {
             val pinned =
                 withContext(Dispatchers.IO) {
@@ -435,6 +441,7 @@ class AndroidAppCatalog(
     }
 
     fun remove(shortcut: AndroidShortcut) {
+        if (Build.VERSION.SDK_INT < 25) return
         scope.launch {
             withContext(Dispatchers.IO) {
                 runCatching {
@@ -448,6 +455,7 @@ class AndroidAppCatalog(
         }
     }
 
+    @RequiresApi(25)
     @WorkerThread
     fun iconOf(info: ShortcutInfo): ImageBitmap? =
         runCatching {
@@ -463,7 +471,7 @@ class AndroidAppCatalog(
         }
     }
 
-    private fun canListShortcuts() = runCatching { launcherApps.hasShortcutHostPermission() }.getOrDefault(false)
+    private fun canListShortcuts() = Build.VERSION.SDK_INT >= 25 && runCatching { launcherApps.hasShortcutHostPermission() }.getOrDefault(false)
 
     private fun serialOf(user: UserHandle): Long? = if (user == Process.myUserHandle()) null else userManager.getSerialNumberForUser(user)
 
@@ -471,7 +479,7 @@ class AndroidAppCatalog(
     fun pauseWork(pause: Boolean) {
         for (profile in workProfiles) {
             val user = userManager.getUserForSerialNumber(profile) ?: continue
-            runCatching { userManager.requestQuietModeEnabled(pause, user) }
+            if (Build.VERSION.SDK_INT >= 28) runCatching { userManager.requestQuietModeEnabled(pause, user) }
                 .onFailure { Log.w(TAG, "cannot ${if (pause) "pause" else "resume"} profile $profile", it) }
         }
     }
@@ -528,7 +536,7 @@ class AndroidAppCatalog(
                         withContext(Dispatchers.IO) {
                             val me = Process.myUserHandle()
                             // The system lists the profiles it lets a launcher see, ours included.
-                            val profiles = listOf(me) + runCatching { launcherApps.profiles }.getOrDefault(emptyList()).filter { it != me }
+                            val profiles = listOf(me) + (if (Build.VERSION.SDK_INT >= 26) runCatching { launcherApps.profiles }.getOrDefault(emptyList()) else userManager.userProfiles).filter { it != me }
                             canList = canListShortcuts()
                             calendars = calendarPackages()
                             profiles
@@ -579,7 +587,7 @@ class AndroidAppCatalog(
                 }
                 // Apps change a shortcut's icon without an update.
                 for ((info, shortcut) in made) {
-                    if (info != null) loadIcon(shortcut.key, shortcut.profile, shortcut.clone) { launcherApps.getShortcutIconDrawable(info, context.resources.displayMetrics.densityDpi) }
+                    if (Build.VERSION.SDK_INT >= 25 && info != null) loadIcon(shortcut.key, shortcut.profile, shortcut.clone) { launcherApps.getShortcutIconDrawable(info, context.resources.displayMetrics.densityDpi) }
                 }
             }
     }
@@ -612,7 +620,7 @@ class AndroidAppCatalog(
             val gone = icons.keys.filterTo(HashSet()) { it.startsWith("$packageName/#") && it !in present }
             icons.keys.removeAll(gone)
             masks.keys.removeAll(gone)
-            for ((info, shortcut) in made) loadIcon(shortcut.key, shortcut.profile, shortcut.clone) { launcherApps.getShortcutIconDrawable(info, context.resources.displayMetrics.densityDpi) }
+            for ((info, shortcut) in made) if (Build.VERSION.SDK_INT >= 25) loadIcon(shortcut.key, shortcut.profile, shortcut.clone) { launcherApps.getShortcutIconDrawable(info, context.resources.displayMetrics.densityDpi) }
         }
     }
 
@@ -623,7 +631,7 @@ class AndroidAppCatalog(
         clone: Boolean,
         packageName: String? = null,
     ): List<Pair<ShortcutInfo, AndroidShortcut>> =
-        runCatching { launcherApps.getShortcuts(ShortcutQuery().setPackage(packageName).setQueryFlags(ShortcutQuery.FLAG_MATCH_PINNED), user) }
+        if (Build.VERSION.SDK_INT < 25) emptyList() else runCatching { launcherApps.getShortcuts(ShortcutQuery().setPackage(packageName).setQueryFlags(ShortcutQuery.FLAG_MATCH_PINNED), user) }
             .onFailure { Log.w(TAG, "cannot list shortcuts in $user", it) }
             .getOrNull()
             .orEmpty()

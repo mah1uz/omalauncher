@@ -1,5 +1,8 @@
 package dev.omalauncher
 
+import dev.omalauncher.system.notificationBuilder
+import dev.omalauncher.system.createChannel
+import android.os.Build
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -32,10 +35,14 @@ class LinuxService : Service() {
         flags: Int,
         startId: Int,
     ): Int {
+        createChannel(CHANNEL, getString(R.string.linux_notification_channel), NotificationManager.IMPORTANCE_LOW)
         val nm = getSystemService(NotificationManager::class.java)
-        nm.createNotificationChannel(NotificationChannel(CHANNEL, getString(R.string.linux_notification_channel), NotificationManager.IMPORTANCE_LOW))
         val state = (application as App).runtime.bootstrap.state
-        startForeground(1, notification(state.value), ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
+        if (Build.VERSION.SDK_INT >= 29) {
+            startForeground(1, notification(state.value), ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
+        } else {
+            startForeground(1, notification(state.value))
+        }
         pending = (pending - 1).coerceAtLeast(0)
         if (!wanted) {
             if (pending == 0) stopSelf()
@@ -69,8 +76,7 @@ class LinuxService : Service() {
         }
 
     private fun build(text: String): Notification =
-        Notification
-            .Builder(this, CHANNEL)
+        notificationBuilder(CHANNEL)
             .setContentTitle(text)
             .setSmallIcon(R.drawable.ic_notification)
             .setOngoing(true)
@@ -93,7 +99,7 @@ class LinuxService : Service() {
             wanted = on
             val intent = Intent(context, LinuxService::class.java)
             if (on) {
-                context.startForegroundService(intent)
+                if (Build.VERSION.SDK_INT >= 26) context.startForegroundService(intent) else context.startService(intent)
                 pending++
             } else if (pending == 0) {
                 context.stopService(intent)

@@ -1,9 +1,9 @@
 package dev.omalauncher.system
 
+import android.os.Build
 import dev.omalauncher.MainActivity
 import dev.omalauncher.R
 import android.app.Notification
-import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
@@ -17,12 +17,11 @@ fun Context.postNotification(
 ): Boolean {
     val nm = getSystemService(NotificationManager::class.java)
     if (!nm.areNotificationsEnabled()) return false
-    nm.createNotificationChannel(NotificationChannel(channel, channelName, NotificationManager.IMPORTANCE_DEFAULT))
-    if (nm.getNotificationChannel(channel)?.importance == NotificationManager.IMPORTANCE_NONE) return false
+    createChannel(channel, channelName, NotificationManager.IMPORTANCE_DEFAULT)
+    if (Build.VERSION.SDK_INT >= 26 && nm.getNotificationChannel(channel)?.importance == NotificationManager.IMPORTANCE_NONE) return false
     val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
     val n =
-        Notification
-            .Builder(this, channel)
+        notificationBuilder(channel)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(title)
             .setContentText(text)

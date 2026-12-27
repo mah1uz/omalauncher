@@ -26,12 +26,14 @@ android {
         applicationId = "dev.omalauncher"
         versionCode = 62
         versionName = "2.3.0"
-        minSdk = 29
+        minSdk = 24
         targetSdk = 37
         ndk { abiFilters += "arm64-v8a" }
     }
 
     buildFeatures { buildConfig = true }
+
+    compileOptions { isCoreLibraryDesugaringEnabled = true }
 
     // Play's in-app updates library is closed source; F-Droid builds the foss flavor, without it.
     flavorDimensions += "store"
@@ -194,6 +196,7 @@ androidComponents {
 }
 
 dependencies {
+    coreLibraryDesugaring(libs.android.desugar)
     implementation(project(":owl"))
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.navigationevent)

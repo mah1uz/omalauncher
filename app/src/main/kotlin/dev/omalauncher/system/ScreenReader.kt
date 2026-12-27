@@ -131,8 +131,8 @@ internal class ScreenReader(
     }
 
     private fun describe(n: AccessibilityNodeInfo): ScreenNode? {
-        val text = if (n.isShowingHintText) "" else n.text?.toString().orEmpty().trim()
-        val label = labels(n).ifEmpty { n.hintText?.toString().orEmpty().trim() }.ifEmpty { if (n.isEditable && text.isEmpty()) inner(n) else "" }
+        val text = if (n.showsHint) "" else n.text?.toString().orEmpty().trim()
+        val label = labels(n).ifEmpty { n.hint?.toString().orEmpty().trim() }.ifEmpty { if (n.isEditable && text.isEmpty()) inner(n) else "" }
         val state = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) n.stateDescription?.toString().orEmpty().trim() else ""
         val desc = n.contentDescription?.toString().orEmpty().trim()
         val acts = n.isClickable || n.isLongClickable || n.isEditable || n.isScrollable || n.isCheckable
@@ -188,7 +188,7 @@ internal class ScreenReader(
         while (todo.isNotEmpty() && seen++ < MAX_SEARCHED) {
             val n = todo.removeLast()
             val named = if (n.isEditable || n.isCheckable || n.rangeInfo != null || n.isClickable) labels(n) else ""
-            val said = listOfNotNull(n.text, n.contentDescription, n.hintText, named).map { it.toString().trim() }.filter { it.isNotEmpty() }
+            val said = listOfNotNull(n.text, n.contentDescription, n.hint, named).map { it.toString().trim() }.filter { it.isNotEmpty() }
             if (said.any { it.equals(text, true) }) return n
             val length = said.filter { it.contains(text, true) }.minOfOrNull { it.length }
             if (length != null && length < (best?.second ?: Int.MAX_VALUE)) best = n to length

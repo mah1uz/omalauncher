@@ -1,5 +1,6 @@
 package dev.omalauncher.ui.settings
 
+import android.os.Build
 import android.annotation.SuppressLint
 import android.os.SystemClock
 import android.view.MotionEvent
@@ -330,7 +331,7 @@ private fun postsViewOrNull(
                         view: WebView,
                         detail: RenderProcessGoneDetail,
                     ): Boolean {
-                        Log.w(TAG, "WebView renderer gone, crashed: ${detail.didCrash()}")
+                        Log.w(TAG, "WebView renderer gone, crashed: ${if (Build.VERSION.SDK_INT >= 26) detail.didCrash() else null}")
                         onGone()
                         return true
                     }

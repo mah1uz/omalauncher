@@ -1,5 +1,6 @@
 package dev.omalauncher.widgets.runtime
 
+import androidx.core.location.LocationManagerCompat
 import android.Manifest
 import android.annotation.SuppressLint
 import android.content.Context
@@ -69,7 +70,7 @@ class PhoneLocation(
                 synchronized(this) {
                     // A provider's cached fix can be older than one already sent.
                     if (fix != null && (last == null || fix.time >= last!!.time)) last = fix
-                    trySend(value(true, last?.takeIf { manager.isLocationEnabled }))
+                    trySend(value(true, last?.takeIf { LocationManagerCompat.isLocationEnabled(manager) }))
                 }
             }
 

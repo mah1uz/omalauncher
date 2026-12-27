@@ -149,4 +149,16 @@ fun showStatusBar(
         bars.systemBarsBehavior = androidx.core.view.WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
         bars.hide(status)
     }
+    if (android.os.Build.VERSION.SDK_INT < 30) restoreClearedFullscreen(activity.window.decorView, shown)
+}
+
+@Suppress("DEPRECATION")
+private fun restoreClearedFullscreen(
+    decor: android.view.View,
+    shown: Boolean,
+) {
+    val fullscreen = android.view.View.SYSTEM_UI_FLAG_FULLSCREEN
+    decor.setOnSystemUiVisibilityChangeListener(
+        if (shown) null else android.view.View.OnSystemUiVisibilityChangeListener { if (it and fullscreen == 0) decor.systemUiVisibility = decor.systemUiVisibility or fullscreen },
+    )
 }

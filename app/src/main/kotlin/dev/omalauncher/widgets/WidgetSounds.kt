@@ -1,5 +1,7 @@
 package dev.omalauncher.widgets
 
+import androidx.annotation.RequiresApi
+import android.os.Build
 import android.content.Context
 import android.media.AudioAttributes
 import android.media.AudioFocusRequest
@@ -21,7 +23,30 @@ internal class WidgetSounds(
     private val attributes by lazy {
         AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build()
     }
-    private val focus by lazy {
+    private val audio by lazy { context.getSystemService(AudioManager::class.java) }
+
+    private val focusListener = AudioManager.OnAudioFocusChangeListener {}
+
+    private fun requestFocus() {
+        if (Build.VERSION.SDK_INT >= 26) {
+            audio.requestAudioFocus(focus)
+        } else {
+            @Suppress("DEPRECATION")
+            audio.requestAudioFocus(focusListener, AudioManager.STREAM_MUSIC, AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK)
+        }
+    }
+
+    private fun abandonFocus() {
+        if (Build.VERSION.SDK_INT >= 26) {
+            audio.abandonAudioFocusRequest(focus)
+        } else {
+            @Suppress("DEPRECATION")
+            audio.abandonAudioFocus(focusListener)
+        }
+    }
+
+    @get:RequiresApi(26)
+    private val focus by lazy @RequiresApi(26) {
         AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK).setAudioAttributes(attributes).build()
     }
 
@@ -32,11 +57,10 @@ internal class WidgetSounds(
         failed: (String) -> Unit,
     ) {
         scope.launch(Dispatchers.Main) {
-            val audio = context.getSystemService(AudioManager::class.java)
             fun release(p: MediaPlayer) {
                 if (players[owner] === p) players.remove(owner)
                 p.release()
-                if (players.isEmpty()) audio.abandonAudioFocusRequest(focus)
+                if (players.isEmpty()) abandonFocus()
             }
             players[owner]?.let(::release)
             if (file == null && bytes == null) return@launch
@@ -46,7 +70,7 @@ internal class WidgetSounds(
                 if (file != null) p.setDataSource(file.path) else p.setDataSource(BytesSource(bytes!!))
                 p.setOnPreparedListener {
                     if (players[owner] !== it) return@setOnPreparedListener
-                    audio.requestAudioFocus(focus)
+                    requestFocus()
                     it.start()
                 }
                 p.setOnCompletionListener(::release)

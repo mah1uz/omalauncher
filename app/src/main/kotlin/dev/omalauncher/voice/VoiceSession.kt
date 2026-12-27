@@ -1,5 +1,7 @@
 package dev.omalauncher.voice
 
+import dev.omalauncher.system.running
+import android.os.Build
 import android.content.Context
 import android.net.ConnectivityManager
 import android.net.Uri
@@ -154,7 +156,7 @@ class VoiceSession(
             val file =
                 withContext(Dispatchers.IO) {
                     pictures.dir.listFiles()?.sortedBy { it.lastModified() }?.dropLast(MAX_PICTURES - 1)?.forEach { it.delete() }
-                    pictures.save(uri, mime).also { Reference.reachabilityFence(keep) }
+                    pictures.save(uri, mime).also { if (Build.VERSION.SDK_INT >= 28) Reference.reachabilityFence(keep) else keep?.hashCode() }
                 }
             attaching--
             val guest = file?.let(pictures::guestPath)
@@ -355,7 +357,7 @@ class VoiceSession(
             if (!busy && approvals.isEmpty()) putAside()
         }
         noteAbout()
-        if (agent != null && process?.isAlive != true) start()
+        if (agent != null && process?.running() != true) start()
     }
 
     fun closed() {
@@ -385,7 +387,7 @@ class VoiceSession(
             }
             return
         }
-        if (process?.isAlive != true) start()
+        if (process?.running() != true) start()
         if (process == null) return
         val fresh = turns == 0
         keptEarly = !fresh && (keptEarly || kept)
@@ -457,7 +459,7 @@ class VoiceSession(
         for (a in approvals.toList()) if (a.choices != null) reply(a.id, null) else answer(a.id, false)
         turns = 0
         endReply()
-        phase = if (process?.isAlive == true) Phase.Idle else Phase.Off
+        phase = if (process?.running() == true) Phase.Idle else Phase.Off
         scheduleIdleStop()
     }
 
@@ -554,7 +556,7 @@ class VoiceSession(
         if (agent == null || busy) return
         putAside()
         noteAbout()
-        if (process?.isAlive != true) start()
+        if (process?.running() != true) start()
     }
 
     fun resume() {

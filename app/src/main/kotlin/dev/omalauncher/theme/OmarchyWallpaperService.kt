@@ -234,7 +234,7 @@ class OmarchyWallpaperService : WallpaperService() {
             pictures = next
             (old.mapNotNull { it.animated } - next.values.mapNotNull { it.animated }.toSet()).forEach { it.instance.stop().invoke() }
             show()
-            if (recolored) notifyColorsChanged()
+            if (recolored && Build.VERSION.SDK_INT >= 27) notifyColorsChanged()
         }
 
         private suspend fun pictureOf(
@@ -387,7 +387,7 @@ private fun themeColor(
 
 /** The theme palette, accent first: Android seeds its system colors from the most prominent one. */
 internal fun themeWallpaperColors(colors: Map<String, String>): WallpaperColors? {
-    if (colors.isEmpty()) return null
+    if (Build.VERSION.SDK_INT < 27 || colors.isEmpty()) return null
     val accent = themeColor(colors, "accent", Color.BLUE)
     val primary = Color.valueOf(accent)
     val secondary = Color.valueOf(themeColor(colors, "magenta", accent))

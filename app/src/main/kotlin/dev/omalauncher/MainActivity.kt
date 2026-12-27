@@ -1,8 +1,11 @@
 package dev.omalauncher
 
+import dev.omalauncher.system.homeRoleIntent
+import dev.omalauncher.system.isDefaultHome
+import dev.omalauncher.system.canAskHomeRole
+import dev.omalauncher.system.keepClearedFocus
 import android.annotation.SuppressLint
 import android.app.ActivityManager
-import android.app.role.RoleManager
 import android.content.Intent
 import android.content.Context
 import android.os.Bundle
@@ -76,6 +79,7 @@ class MainActivity : ComponentActivity() {
             val statusBar = LauncherStyle.style[Style.STATUS_BAR_SHOWN] && !fullScreen
             LaunchedEffect(statusBar) { showStatusBar(this@MainActivity, statusBar) }
         }
+        keepClearedFocus()
         handleDebugExec(intent)
         handleSharedWidget(intent)
         if (Backup.takeOutcomeToShow()) runtime.openSettings(SettingsPage.Backup)
@@ -86,13 +90,12 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun requestHomeRole() {
-        val roles = getSystemService(RoleManager::class.java)
-        if (!roles.isRoleAvailable(RoleManager.ROLE_HOME) || roles.isRoleHeld(RoleManager.ROLE_HOME)) return
+        if (!canAskHomeRole() || isDefaultHome()) return
         val prefs = LauncherData.prefs(this)
         if (prefs.getBoolean("home_role_asked", false)) return
         prefs.edit { putBoolean("home_role_asked", true) }
         @Suppress("DEPRECATION")
-        startActivityForResult(roles.createRequestRoleIntent(RoleManager.ROLE_HOME), 1)
+        startActivityForResult(homeRoleIntent(), 1)
     }
 
     /** Debug builds: `--es exec foot`, or `--es theme kanagawa` (scripts/collage-captures.sh). */

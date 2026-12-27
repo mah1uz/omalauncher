@@ -626,7 +626,8 @@ class WidgetEngine(
             }
             // owl-check asks for a new preview by writing the file's hash to <file>.want, and takes the preview that's there once that's gone.
             checkObserver =
-                object : FileObserver(checks.dir, CLOSE_WRITE or MOVED_TO) {
+                @Suppress("DEPRECATION")
+                object : FileObserver(checks.dir.path, CLOSE_WRITE or MOVED_TO) {
                     override fun onEvent(
                         event: Int,
                         path: String?,
@@ -651,7 +652,8 @@ class WidgetEngine(
                 }.also { it.startWatching() }
             launch { previews.drawQueued() }
             inboxObserver =
-                object : FileObserver(inboxDir, CLOSE_WRITE or MOVED_TO) {
+                @Suppress("DEPRECATION")
+                object : FileObserver(inboxDir.path, CLOSE_WRITE or MOVED_TO) {
                     override fun onEvent(
                         event: Int,
                         path: String?,

@@ -1,5 +1,6 @@
 package dev.omalauncher.ui
 
+import android.os.Build
 import android.content.Context
 import android.database.ContentObserver
 import android.net.Uri
@@ -362,7 +363,7 @@ class KeyboardSink(
         outAttrs.inputType = terminalInputType(cjk || LauncherStyle.style[Style.TERMINAL_SUGGESTIONS])
         outAttrs.imeOptions = EditorInfo.IME_FLAG_NO_FULLSCREEN or EditorInfo.IME_FLAG_NO_EXTRACT_UI
         // So Gboard's clipboard and screenshot suggestions can insert an image, see [KeyboardBridge.insertImage].
-        outAttrs.contentMimeTypes = arrayOf("image/*")
+        if (Build.VERSION.SDK_INT >= 25) outAttrs.contentMimeTypes = arrayOf("image/*")
         return object : BaseInputConnection(this, false) {
             private var restartAfterEnter = false
 
@@ -420,6 +421,7 @@ class KeyboardSink(
                 flags: Int,
                 opts: Bundle?,
             ): Boolean {
+                if (Build.VERSION.SDK_INT < 25) return false
                 val description = info.description
                 val mime = (0 until description.mimeTypeCount).map(description::getMimeType).firstOrNull { it.startsWith("image/") }
                 if (mime == null) return false

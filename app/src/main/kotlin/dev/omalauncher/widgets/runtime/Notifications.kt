@@ -98,12 +98,14 @@ class Notifications(
         if (!media.granted || listener == null) return media.openAccessSettings()
         if (command == "clear") return listener.cancelAllNotifications()
         if (command == "snoozeAll") {
+            if (Build.VERSION.SDK_INT < 26) return
             val ms = snoozeMs(key?.toDoubleOrNull()) ?: return
             for (sbn in shown()) if (sbn.isClearable) runCatching { listener.snoozeNotification(sbn.key, ms) }
             return
         }
         // Android has no unsnooze for apps, but snoozing a snoozed one again replaces its time: a moment, and it's back.
         if (command == "unsnooze" || command == "unsnoozeAll") {
+            if (Build.VERSION.SDK_INT < 26) return
             val snoozed = runCatching { listener.snoozedNotifications }.getOrNull().orEmpty()
             for (sbn in snoozed) if (command == "unsnoozeAll" || sbn.key == key) runCatching { listener.snoozeNotification(sbn.key, UNSNOOZE_MS) }
             return
@@ -112,7 +114,7 @@ class Notifications(
         when (command) {
             "open" -> if (send(sbn.notification.contentIntent)) autoCancel(listener, sbn)
             "dismiss" -> listener.cancelNotification(sbn.key)
-            "snooze" -> snoozeMs(arg?.num())?.let { if (sbn.isClearable) runCatching { listener.snoozeNotification(sbn.key, it) } }
+            "snooze" -> if (Build.VERSION.SDK_INT >= 26) snoozeMs(arg?.num())?.let { if (sbn.isClearable) runCatching { listener.snoozeNotification(sbn.key, it) } }
             "action" -> {
                 val action = arg?.num()?.toInt()?.let { actions(sbn).getOrNull(it) } ?: return
                 // A reply button pressed bare sends the app no text.
@@ -125,7 +127,7 @@ class Notifications(
                 val fill = Intent().addFlags(Intent.FLAG_RECEIVER_FOREGROUND)
                 RemoteInput.addResultsToIntent(inputs, fill, Bundle().apply { inputs.forEach { putCharSequence(it.resultKey, text) } })
                 // Typed, as from the keyboard: some apps treat a reply picked from suggestions differently.
-                RemoteInput.setResultsSource(fill, RemoteInput.SOURCE_FREE_FORM_INPUT)
+                if (Build.VERSION.SDK_INT >= 28) RemoteInput.setResultsSource(fill, RemoteInput.SOURCE_FREE_FORM_INPUT)
                 send(action.actionIntent, fill)
             }
         }

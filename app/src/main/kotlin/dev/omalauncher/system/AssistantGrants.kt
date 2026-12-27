@@ -1,7 +1,6 @@
 package dev.omalauncher.system
 
 import android.Manifest
-import android.app.role.RoleManager
 import android.content.Context
 import androidx.core.content.edit
 
@@ -51,7 +50,7 @@ class AssistantGrants(
             val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
             return AssistantGrants(
                 held = context::hasPermission,
-                isAssistant = { context.getSystemService(RoleManager::class.java).isRoleHeld(RoleManager.ROLE_ASSISTANT) },
+                isAssistant = context::isDefaultAssistant,
                 agreed =
                     object : Agreed {
                         override fun contains(permission: String) = prefs.getBoolean(permission, false)

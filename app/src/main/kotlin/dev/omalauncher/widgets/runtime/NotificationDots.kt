@@ -1,5 +1,6 @@
 package dev.omalauncher.widgets.runtime
 
+import android.os.Build
 import android.app.Notification
 import android.app.NotificationChannel
 import android.content.Context
@@ -110,7 +111,7 @@ object NotificationDots {
     fun ranked(ranking: RankingMap) =
         update {
             val out = Ranking()
-            table.rank { ranking.getRanking(it, out) && out.canShowBadge() }
+            table.rank { ranking.getRanking(it, out) && (Build.VERSION.SDK_INT < 26 || out.canShowBadge()) }
         }
 
     fun disconnected() = update { table.clear() }
@@ -131,9 +132,9 @@ object NotificationDots {
         val ranked = ranking.getRanking(sbn.key, out)
         val n = sbn.notification
         // Another app's extras can fail to unparcel; such a notification just gets no dot.
-        val counts = runCatching { countsForDot(n.flags, out.channel?.id, n.extras.getCharSequence(Notification.EXTRA_TITLE), n.extras.getCharSequence(Notification.EXTRA_TEXT)) }.getOrDefault(false)
+        val counts = runCatching { countsForDot(n.flags, if (Build.VERSION.SDK_INT >= 26) out.channel?.id else null, n.extras.getCharSequence(Notification.EXTRA_TITLE), n.extras.getCharSequence(Notification.EXTRA_TEXT)) }.getOrDefault(false)
         if (counts) {
-            table.post(sbn.key, DotKey(sbn.packageName, profileOf(context, sbn.user), n.shortcutId), ranked && out.canShowBadge())
+            table.post(sbn.key, DotKey(sbn.packageName, profileOf(context, sbn.user), if (Build.VERSION.SDK_INT >= 26) n.shortcutId else null), ranked && (Build.VERSION.SDK_INT < 26 || out.canShowBadge()))
         } else {
             table.remove(sbn.key)
         }

@@ -1,5 +1,7 @@
 package dev.omalauncher.ui.terminal
 
+import androidx.annotation.RequiresApi
+import android.os.Build
 import android.graphics.Typeface
 import android.graphics.fonts.Font
 import android.graphics.fonts.FontFamily
@@ -79,6 +81,7 @@ class TerminalFaces(
             files: List<String>,
         ): TerminalFaces {
             if (files.size < 4) return Fallback
+            if (Build.VERSION.SDK_INT < 29) return legacy(files.take(4).map { it.takeIf(String::isNotEmpty)?.let(proot::hostFile) })
             val (regular, bold, italic, boldItalic) = files.take(4).map { it.takeIf(String::isNotEmpty)?.let(proot::hostFile) }
             val base = regular?.let(::font) ?: return Fallback
             val own = setOf(regular, bold, italic, boldItalic)
@@ -120,6 +123,15 @@ class TerminalFaces(
             )
         }
 
+        private fun legacy(files: List<File?>): TerminalFaces {
+            fun load(file: File?) = file?.let { runCatching { Typeface.createFromFile(it) }.onFailure { e -> Log.w(TAG, "can't read $file", e) }.getOrNull() }
+            val regular = load(files[0]) ?: return Fallback
+            val styles = listOf(Typeface.NORMAL, Typeface.BOLD, Typeface.ITALIC, Typeface.BOLD_ITALIC)
+            val faces = styles.mapIndexed { i, style -> files[i].takeIf { it != files[0] }?.let(::load) ?: Typeface.create(regular, style) }
+            return TerminalFaces(faces[0], faces[1], faces[2], faces[3])
+        }
+
+        @RequiresApi(29)
         private fun font(
             file: File,
             weight: Int? = null,

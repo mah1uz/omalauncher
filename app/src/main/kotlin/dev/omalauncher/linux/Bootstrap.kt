@@ -1,5 +1,6 @@
 package dev.omalauncher.linux
 
+import dev.omalauncher.system.awaitExit
 import android.content.Context
 import android.system.ErrnoException
 import android.system.Os
@@ -544,13 +545,13 @@ class Bootstrap(
         val process = proot.process("echo forks | cat").start()
         val output = StringBuffer()
         val reader = thread(isDaemon = true) { runCatching { process.inputStream.bufferedReader().forEachLine { output.appendLine(it) } } }
-        if (process.waitFor(FORK_CHECK_SECONDS, TimeUnit.SECONDS)) {
+        if (process.awaitExit(FORK_CHECK_SECONDS, TimeUnit.SECONDS)) {
             reader.join(1_000)
             output.lines().forEach(log::add)
             check(process.exitValue() == 0 && "forks" in output) { text(R.string.linux_error_cant_run, process.exitValue()) }
             return
         }
-        process.destroyForcibly()
+        process.destroy()
         // The guest shell is proot's tracee and outlives a killed proot.
         proot.killAll()
         log.add("a guest command that starts another one didn't finish in $FORK_CHECK_SECONDS s (kernel ${System.getProperty("os.version")})")

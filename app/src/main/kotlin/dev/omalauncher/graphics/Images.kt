@@ -1,5 +1,9 @@
 package dev.omalauncher.graphics
 
+import java.io.InputStream
+import android.os.Build
+import android.media.ExifInterface
+import android.graphics.Matrix
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -115,6 +119,12 @@ fun decodeForScreen(
     val screen = context.resources.displayMetrics
     val side = maxOf(screen.widthPixels, screen.heightPixels) * 3 / 4
     return runCatching {
+        if (Build.VERSION.SDK_INT < 28) {
+            return@runCatching decodeLegacy({ file.inputStream() }) { w, h ->
+                val scale = screenScale(w, h, side)
+                if (scale < 1f) (w * scale).roundToInt() to (h * scale).roundToInt() else null
+            }
+        }
         ImageDecoder.decodeBitmap(ImageDecoder.createSource(file)) { decoder, info, _ ->
             val (w, h) = info.size.width to info.size.height
             val scale = screenScale(w, h, side)
@@ -159,4 +169,40 @@ fun DrawScope.drawWallpaper(
     }) {
         drawImage(image, filterQuality = FilterQuality.Medium)
     }
+}
+
+fun decodeLegacy(
+    open: () -> InputStream?,
+    target: (Int, Int) -> Pair<Int, Int>?,
+): Bitmap? {
+    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+    open()?.use { BitmapFactory.decodeStream(it, null, bounds) }
+    if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
+    val orientation =
+        runCatching { open()?.use { ExifInterface(it).getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL) } }.getOrNull()
+    val (degrees, mirrored) =
+        when (orientation) {
+            ExifInterface.ORIENTATION_FLIP_HORIZONTAL -> 0f to true
+            ExifInterface.ORIENTATION_ROTATE_180 -> 180f to false
+            ExifInterface.ORIENTATION_FLIP_VERTICAL -> 180f to true
+            ExifInterface.ORIENTATION_TRANSPOSE -> 90f to true
+            ExifInterface.ORIENTATION_ROTATE_90 -> 90f to false
+            ExifInterface.ORIENTATION_TRANSVERSE -> 270f to true
+            ExifInterface.ORIENTATION_ROTATE_270 -> 270f to false
+            else -> 0f to false
+        }
+    val turned = degrees % 180f != 0f
+    val width = if (turned) bounds.outHeight else bounds.outWidth
+    val height = if (turned) bounds.outWidth else bounds.outHeight
+    val (w, h) = target(width, height) ?: (width to height)
+    var sample = 1
+    while (width / (sample * 2) >= w && height / (sample * 2) >= h) sample *= 2
+    val decoded = open()?.use { BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inSampleSize = sample }) } ?: return null
+    val matrix = Matrix().apply { postRotate(degrees) }
+    if (mirrored) matrix.postScale(-1f, 1f)
+    val across = if (turned) decoded.height else decoded.width
+    val down = if (turned) decoded.width else decoded.height
+    matrix.postScale(w.toFloat() / across, h.toFloat() / down)
+    if (matrix.isIdentity) return decoded
+    return Bitmap.createBitmap(decoded, 0, 0, decoded.width, decoded.height, matrix, true).also { if (it !== decoded) decoded.recycle() }
 }

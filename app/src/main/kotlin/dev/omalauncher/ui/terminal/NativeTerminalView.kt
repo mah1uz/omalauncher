@@ -1,5 +1,7 @@
 package dev.omalauncher.ui.terminal
 
+import androidx.annotation.RequiresApi
+import android.os.Build
 import android.annotation.SuppressLint
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -133,7 +135,7 @@ class NativeTerminalView(
 
     private val cells = Cells()
 
-    private var rowNodes = arrayOfNulls<RenderNode>(0)
+    private var rowNodes: RowNodes? = null
     private var allDirty = true
     private var lastGrid: IntArray? = null
 
@@ -220,8 +222,8 @@ class NativeTerminalView(
         if (cells.cols == 0) return
         if (read && !cells.blank) firstContent()
         val hardware = canvas.isHardwareAccelerated
-        if (rowNodes.size != cells.rows) newGrid()
-        if (read && hardware && cells.scrolled != 0) scrollNodes(cells.scrolled)
+        if (rowNodes?.size != cells.rows) newGrid()
+        if (read && hardware && cells.scrolled != 0 && Build.VERSION.SDK_INT >= 29) rowNodes?.scroll(cells.scrolled, padPx, cells.cols * cellWidth)
         if (atlas.generation != atlasGeneration) allDirty = true
         val generation = atlas.generation
         val rowWidth = cells.cols * cellWidth
@@ -231,18 +233,7 @@ class NativeTerminalView(
                 canvas.withTranslation(padPx.toFloat(), top.toFloat()) { drawRow(this, row, atlas) }
                 continue
             }
-            var node = rowNodes[row]
-            if (node == null || !node.hasDisplayList() || allDirty || read && cells.changed(row)) {
-                if (node == null) node = RenderNode("terminal-row").also { rowNodes[row] = it }
-                node.setPosition(padPx, top, padPx + rowWidth, top + cellHeight)
-                val c = node.beginRecording(rowWidth, cellHeight)
-                try {
-                    drawRow(c, row, atlas)
-                } finally {
-                    node.endRecording()
-                }
-            }
-            canvas.drawRenderNode(node)
+            if (Build.VERSION.SDK_INT >= 29) rowNodes?.draw(canvas, row, top, rowWidth, atlas, allDirty || read && cells.changed(row))
         }
         // Drawn without nodes, a later frame with them starts from nothing.
         allDirty = !hardware
@@ -254,22 +245,57 @@ class NativeTerminalView(
     }
 
     private fun newGrid() {
-        rowNodes.forEach { it?.discardDisplayList() }
-        rowNodes = arrayOfNulls(cells.rows)
+        if (Build.VERSION.SDK_INT >= 29) {
+            rowNodes?.discard()
+            rowNodes = RowNodes(cells.rows)
+        }
         allDirty = true
     }
 
-    private fun scrollNodes(by: Int) {
-        val rows = rowNodes.size
-        val moved = arrayOfNulls<RenderNode>(rows)
-        val rowWidth = cells.cols * cellWidth
-        for (row in 0 until rows) {
-            val node = rowNodes[Math.floorMod(row + by, rows)] ?: continue
-            val top = padPx + row * cellHeight
-            node.setPosition(padPx, top, padPx + rowWidth, top + cellHeight)
-            moved[row] = node
+    @RequiresApi(29)
+    private inner class RowNodes(
+        val size: Int,
+    ) {
+        private var nodes = arrayOfNulls<RenderNode>(size)
+
+        fun draw(
+            canvas: Canvas,
+            row: Int,
+            top: Int,
+            rowWidth: Int,
+            atlas: GlyphAtlas,
+            stale: Boolean,
+        ) {
+            var node = nodes[row]
+            if (node == null || !node.hasDisplayList() || stale) {
+                if (node == null) node = RenderNode("terminal-row").also { nodes[row] = it }
+                node.setPosition(padPx, top, padPx + rowWidth, top + cellHeight)
+                val c = node.beginRecording(rowWidth, cellHeight)
+                try {
+                    drawRow(c, row, atlas)
+                } finally {
+                    node.endRecording()
+                }
+            }
+            canvas.drawRenderNode(node)
         }
-        rowNodes = moved
+
+        fun scroll(
+            by: Int,
+            left: Int,
+            rowWidth: Int,
+        ) {
+            val moved = arrayOfNulls<RenderNode>(size)
+            for (row in 0 until size) {
+                val node = nodes[Math.floorMod(row + by, size)] ?: continue
+                val top = left + row * cellHeight
+                node.setPosition(left, top, left + rowWidth, top + cellHeight)
+                moved[row] = node
+            }
+            nodes = moved
+        }
+
+        fun discard() = nodes.forEach { it?.discardDisplayList() }
     }
 
     /** While the program holds its screen (synchronized output), the last frame stays for a second at most, as Ghostty waits. */
@@ -997,8 +1023,8 @@ class NativeTerminalView(
 
     override fun onDetachedFromWindow() {
         actionMode?.finish()
-        for (n in rowNodes) n?.discardDisplayList()
-        rowNodes = arrayOfNulls(0)
+        if (Build.VERSION.SDK_INT >= 29) rowNodes?.discard()
+        rowNodes = null
         leaveAtlas()
         super.onDetachedFromWindow()
     }

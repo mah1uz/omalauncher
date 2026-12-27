@@ -1,5 +1,6 @@
 package dev.omalauncher.system
 
+import dev.omalauncher.system.showsHint
 import android.accessibilityservice.AccessibilityService
 import android.accessibilityservice.GestureDescription
 import android.app.KeyguardManager
@@ -198,7 +199,7 @@ internal class ScreenAccess(
     override fun type(text: String): Boolean {
         if (commit(text, overAll = false)) return true
         val n = reader.input() ?: return false
-        val before = if (n.isShowingHintText) "" else n.text?.toString().orEmpty()
+        val before = if (n.showsHint) "" else n.text?.toString().orEmpty()
         if (n.isPassword && before.isNotEmpty()) return false
         val (whole, cursor) = insert(before, n.textSelectionStart, n.textSelectionEnd, text)
         if (!setText(n, whole)) return false

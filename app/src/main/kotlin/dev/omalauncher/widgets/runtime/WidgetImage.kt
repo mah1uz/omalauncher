@@ -1,5 +1,7 @@
 package dev.omalauncher.widgets.runtime
 
+import androidx.annotation.RequiresApi
+import android.os.Build
 import android.graphics.Canvas
 import android.graphics.ImageDecoder
 import android.graphics.Paint
@@ -35,8 +37,10 @@ sealed interface WidgetImage {
     data class Pixels(val art: PixelArt) : WidgetImage
 
     class Vector(val picture: Picture) : WidgetImage {
-        private val recorded by lazy { RenderNode("svg").apply { setPosition(0, 0, picture.width, picture.height) } }
+        @get:RequiresApi(29)
+        private val recorded by lazy @RequiresApi(29) { RenderNode("svg").apply { setPosition(0, 0, picture.width, picture.height) } }
 
+        @get:RequiresApi(29)
         val node: RenderNode
             get() =
                 recorded.apply {
@@ -89,17 +93,17 @@ sealed interface WidgetImage {
         fun setPlaying(active: Boolean) {
             if (active) {
                 playing++
-                if (playing == 1) drawable.start()
+                if (playing == 1 && Build.VERSION.SDK_INT >= 28) drawable.start()
             } else if (playing > 0) {
                 playing--
-                if (playing == 0) drawable.stop()
+                if (playing == 0 && Build.VERSION.SDK_INT >= 28) drawable.stop()
             }
         }
 
         @MainThread
         fun stopAll() {
             playing = 0
-            drawable.stop()
+            if (Build.VERSION.SDK_INT >= 28) drawable.stop()
         }
     }
 }
@@ -136,16 +140,17 @@ fun decodeAnimated(
     file: File,
     maxSide: Int,
     maxBytes: Long,
-): WidgetImage.Animated? = decodeAnimated(ImageDecoder.createSource(file), maxSide, maxBytes)
+): WidgetImage.Animated? = if (Build.VERSION.SDK_INT < 28) null else decodeAnimated(ImageDecoder.createSource(file), maxSide, maxBytes)
 
 fun decodeAnimated(
     bytes: ByteArray,
     maxSide: Int,
     maxBytes: Long,
-): WidgetImage.Animated? = decodeAnimated(ImageDecoder.createSource(ByteBuffer.wrap(bytes)), maxSide, maxBytes)
+): WidgetImage.Animated? = if (Build.VERSION.SDK_INT < 28) null else decodeAnimated(ImageDecoder.createSource(ByteBuffer.wrap(bytes)), maxSide, maxBytes)
 
 private class NotAnimated : Exception(null, null, false, false)
 
+@RequiresApi(28)
 private fun decodeAnimated(
     source: ImageDecoder.Source,
     maxSide: Int,
@@ -229,7 +234,7 @@ fun drawPicture(
         }
     canvas.translate(x, y)
     canvas.scale(w / picture.width, h / picture.height)
-    if (canvas.isHardwareAccelerated) canvas.drawRenderNode(image.node) else canvas.drawPicture(picture)
+    if (Build.VERSION.SDK_INT >= 29 && canvas.isHardwareAccelerated) canvas.drawRenderNode(image.node) else canvas.drawPicture(picture)
     canvas.restoreToCount(save)
 }
 

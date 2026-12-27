@@ -1,5 +1,6 @@
 package dev.omalauncher.linux
 
+import dev.omalauncher.system.running
 import android.system.Os
 import android.system.OsConstants
 import java.io.File
@@ -12,7 +13,7 @@ import java.io.File
  */
 fun killTree(process: Process) {
     val root = pidOf(process)
-    if (root != null && process.isAlive) {
+    if (root != null && process.running()) {
         // A few rounds: a shell may fork a new child between reading /proc and the kill.
         repeat(3) {
             val tree = descendants(root)

@@ -1,7 +1,9 @@
 package dev.omalauncher.ui.settings
 
+import dev.omalauncher.system.homeRoleIntent
+import dev.omalauncher.system.isDefaultHome
+import dev.omalauncher.system.canAskHomeRole
 import dev.omalauncher.ui.LocalPanelScrollEnd
-import android.app.role.RoleManager
 import android.content.Intent
 import android.provider.Settings
 import androidx.annotation.StringRes
@@ -101,8 +103,7 @@ fun SettingsScreen(
     var localNetworkMissing by remember { mutableStateOf(LocalNetwork.missing(context)) }
     // Once Android won't show its dialog any more, the switch is in the app's own settings.
     val askLocalNetwork = rememberAskPermission(LocalNetwork.PERMISSION) { localNetworkMissing = !it }
-    val roles = remember { context.getSystemService(RoleManager::class.java) }
-    val homeRoleMissing = { roles.isRoleAvailable(RoleManager.ROLE_HOME) && !roles.isRoleHeld(RoleManager.ROLE_HOME) }
+    val homeRoleMissing = { context.canAskHomeRole() && !context.isDefaultHome() }
     var notHome by remember { mutableStateOf(homeRoleMissing()) }
     LifecycleResumeEffect(Unit) {
         notHome = homeRoleMissing()
@@ -154,7 +155,7 @@ fun SettingsScreen(
                 SettingsRow(R.string.link_computers_title, linkedComputersStatus(runtime), onComputers),
                 if (notHome) {
                     SettingsRow(R.string.settings_home_app, stringResource(R.string.settings_home_app_subtitle)) {
-                        askHome.launch(roles.createRequestRoleIntent(RoleManager.ROLE_HOME))
+                        askHome.launch(context.homeRoleIntent())
                     }
                 } else {
                     null

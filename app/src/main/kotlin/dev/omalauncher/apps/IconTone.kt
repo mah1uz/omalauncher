@@ -1,5 +1,6 @@
 package dev.omalauncher.apps
 
+import android.os.Build
 import android.graphics.Bitmap
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asAndroidBitmap
@@ -107,7 +108,7 @@ private val tones = WeakHashMap<ImageBitmap, IconTone?>()
 internal fun toneOfIconAt32px(icon: ImageBitmap): IconTone? =
     synchronized(tones) {
         if (icon in tones) return tones[icon]
-        val small = Bitmap.createScaledBitmap(icon.asAndroidBitmap().let { if (it.config == Bitmap.Config.HARDWARE) it.copy(Bitmap.Config.ARGB_8888, false) else it }, 32, 32, true)
+        val small = Bitmap.createScaledBitmap(icon.asAndroidBitmap().let { if (Build.VERSION.SDK_INT >= 26 && it.config == Bitmap.Config.HARDWARE) it.copy(Bitmap.Config.ARGB_8888, false) else it }, 32, 32, true)
         val pixels = IntArray(32 * 32)
         small.getPixels(pixels, 0, 32, 0, 0, 32, 32)
         iconTone(pixels).also { tones[icon] = it }

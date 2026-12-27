@@ -1,5 +1,6 @@
 package dev.omalauncher.widgets.runtime
 
+import androidx.core.location.LocationManagerCompat
 import androidx.core.content.edit
 import dev.omalauncher.system.changeObserver
 import dev.omalauncher.system.registerNotExported
@@ -142,7 +143,7 @@ class Modes(
                 // 2 is Wi-Fi left on in airplane mode.
                 "wifi" to bool(global(Settings.Global.WIFI_ON).let { it == 1 || it == 2 }),
                 "bluetooth" to bool(global(Settings.Global.BLUETOOTH_ON) == 1),
-                "location" to bool(location.isLocationEnabled),
+                "location" to bool(LocationManagerCompat.isLocationEnabled(location)),
                 "rotate" to bool(system(Settings.System.ACCELEROMETER_ROTATION) == 1),
                 // The system's, not the launcher's own: Resources.getSystem() isn't themed by the app.
                 "dark" to bool(Resources.getSystem().configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES),

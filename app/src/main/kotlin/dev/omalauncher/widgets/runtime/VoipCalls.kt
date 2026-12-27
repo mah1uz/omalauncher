@@ -316,8 +316,8 @@ object VoipCalls {
             val ringing = if (type != 0) type == CALL_TYPE_INCOMING || type == CALL_TYPE_SCREENING else n.fullScreenIntent != null
             if (type == 0 && !ringing && n.flags and (Notification.FLAG_ONGOING_EVENT or Notification.FLAG_FOREGROUND_SERVICE) == 0) return null
             val person = personOf(extras)
-            var name = person?.name?.toString()?.takeIf { it.isNotBlank() } ?: extras.getCharSequence(Notification.EXTRA_TITLE)?.toString().orEmpty()
-            var number = person?.uri?.takeIf { it.startsWith("tel:") }?.removePrefix("tel:")?.let(android.net.Uri::decode).orEmpty()
+            var name = (if (Build.VERSION.SDK_INT >= 28) person?.name?.toString() else null)?.takeIf { it.isNotBlank() } ?: extras.getCharSequence(Notification.EXTRA_TITLE)?.toString().orEmpty()
+            var number = (if (Build.VERSION.SDK_INT >= 28) person?.uri else null)?.takeIf { it.startsWith("tel:") }?.removePrefix("tel:")?.let(android.net.Uri::decode).orEmpty()
             val named = VoipTracker.numberIn(name)
             if (phone && named.isNotEmpty()) {
                 if (number.isBlank()) number = named
@@ -337,7 +337,7 @@ object VoipCalls {
 
     private fun defaultDialer(context: Context): String? = runCatching { context.getSystemService(TelecomManager::class.java)?.defaultDialerPackage }.getOrNull()
 
-    private fun systemDialer(context: Context): String? = runCatching { context.getSystemService(TelecomManager::class.java)?.systemDialerPackage }.getOrNull()
+    private fun systemDialer(context: Context): String? = if (Build.VERSION.SDK_INT < 29) null else runCatching { context.getSystemService(TelecomManager::class.java)?.systemDialerPackage }.getOrNull()
 
     private fun prefs(context: Context) = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 

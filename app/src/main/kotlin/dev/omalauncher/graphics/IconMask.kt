@@ -13,9 +13,9 @@ fun iconMask(
 ): Bitmap {
     val bmp = createBitmap(size, size)
     val canvas = Canvas(bmp)
-    val adaptive = drawable as? AdaptiveIconDrawable
+    val adaptive = if (Build.VERSION.SDK_INT >= 26) drawable as? AdaptiveIconDrawable else null
     val mono = if (Build.VERSION.SDK_INT >= 33) adaptive?.monochrome else null
-    val layer = mono ?: adaptive?.foreground
+    val layer = mono ?: if (Build.VERSION.SDK_INT >= 26) adaptive?.foreground else null
     if (layer != null) {
         // Adaptive layers are 108dp with a 72dp safe zone; scale so the safe zone fills the bitmap.
         val inset = size / 4

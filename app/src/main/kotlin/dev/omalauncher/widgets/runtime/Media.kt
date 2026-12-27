@@ -1,5 +1,6 @@
 package dev.omalauncher.widgets.runtime
 
+import androidx.core.app.NotificationManagerCompat
 import android.app.ActivityOptions
 import android.app.Notification
 import android.app.NotificationManager
@@ -112,7 +113,13 @@ class Media(
     private val notifications = context.getSystemService(NotificationManager::class.java)
     private val main = Handler(Looper.getMainLooper())
 
-    val granted get() = notifications.isNotificationListenerAccessGranted(component)
+    val granted
+        get() =
+            if (Build.VERSION.SDK_INT >= 27) {
+                notifications.isNotificationListenerAccessGranted(component)
+            } else {
+                context.packageName in NotificationManagerCompat.getEnabledListenerPackages(context)
+            }
 
     /** Android may not have bound the listener yet after a start, or may have let it go, though access is granted. */
     fun reconnect() {
@@ -286,7 +293,7 @@ class Media(
             "previous" -> t.skipToPrevious()
             // A session that can't seek ignores it.
             "seek" -> value?.num()?.takeIf { it.isFinite() }?.let { t.seekTo((it.coerceAtLeast(0.0) * 1000).toLong()) }
-            "speed" -> value?.num()?.takeIf { it.isFinite() && it > 0 }?.let { t.setPlaybackSpeed(it.toFloat()) }
+            "speed" -> if (Build.VERSION.SDK_INT >= 29) value?.num()?.takeIf { it.isFinite() && it > 0 }?.let { t.setPlaybackSpeed(it.toFloat()) }
             // Players swap buttons (like and unlike) between reading the list and the tap.
             "action" -> s?.customActions?.firstOrNull { it.action == value.textOrNull() }?.let { t.sendCustomAction(it, null) }
             "open" -> open(c)

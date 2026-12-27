@@ -1,5 +1,6 @@
 package dev.omalauncher.linux
 
+import dev.omalauncher.system.running
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.sync.Mutex
@@ -77,7 +78,7 @@ class GuestShell(
     private fun readLine() = stdout!!.readLine() ?: error("guest shell exited")
 
     private fun ensureStarted() {
-        if (process?.isAlive == true) return
+        if (process?.running() == true) return
         val p = proot.process("exec bash --noprofile --norc").start()
         process = p
         stdin = p.outputStream.bufferedWriter()

@@ -1,5 +1,6 @@
 package dev.omalauncher.wayland
 
+import android.os.Build
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -278,8 +279,13 @@ class AndroidClipboard(
     private var savedStamp = 0L
     private var saved: File? = null
 
+    private var changes = 0L
+
     init {
-        manager.addPrimaryClipChangedListener { onChange() }
+        manager.addPrimaryClipChangedListener {
+            changes++
+            onChange()
+        }
     }
 
     override fun text(): String? {
@@ -300,5 +306,5 @@ class AndroidClipboard(
 
     override fun setText(text: String) = manager.setPrimaryClip(ClipData.newPlainText("Linux", text))
 
-    override fun stamp() = manager.primaryClipDescription?.timestamp ?: 0L
+    override fun stamp() = if (Build.VERSION.SDK_INT >= 26) manager.primaryClipDescription?.timestamp ?: 0L else changes
 }
