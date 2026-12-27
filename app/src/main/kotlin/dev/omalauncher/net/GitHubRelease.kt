@@ -36,7 +36,7 @@ class GitHubRelease(
         checking = true
         scope.launch {
             try {
-                val json = withContext(Dispatchers.IO) { String(httpGet("https://api.github.com/repos/SimonSchubert/omalauncher/releases?per_page=100")) }
+                val json = withContext(Dispatchers.IO) { String(httpGet("https://api.github.com/repos/mah1uz/omalauncher/releases?per_page=100")) }
                 val found = newerRelease(json, BuildConfig.VERSION_NAME)
                 page = found?.second
                 newer = found?.first

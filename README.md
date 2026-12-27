@@ -7,12 +7,19 @@ official app.
 Tested on one device: a Huawei MediaPad T3 10 (AGS-L09) with Android 7.0. Other
 devices and Android versions are untested.
 
-- Download the APK from [Releases](https://github.com/mah1uz/omalauncher/releases).
-  It is for 64-bit ARM (arm64) devices.
+- **Install:** download the APK from
+  [the latest release](https://github.com/mah1uz/omalauncher/releases/latest),
+  open it on the device and allow installs from unknown sources. It is for
+  64-bit ARM (arm64) devices with Android 7 to 9.
+- **Update:** Settings shows an update when a newer release is out here. It opens
+  the release page; download the APK and open it. Your setup is kept.
 - Linux, the terminal and coding agents are not included in this build.
 - On Android 7, app shortcuts and animated images are not available.
-- License: the changes in this version are all rights reserved, see
-  [LICENSE](LICENSE). The original Omalauncher is MIT.
+- License: you may install and use the APKs released here. The changes in this
+  version are otherwise all rights reserved, see [LICENSE](LICENSE). The
+  original Omalauncher is MIT.
+- Maintained by [mah1uz](https://github.com/mah1uz) ·
+  [mah1uz.netlify.app](https://mah1uz.netlify.app)
 
 The original project's README follows.
 

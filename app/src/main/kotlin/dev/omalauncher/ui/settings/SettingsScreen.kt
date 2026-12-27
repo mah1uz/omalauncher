@@ -364,6 +364,8 @@ private fun CommunityChips(
         CommunityChip(Icons.X, HallOfFame.AUTHOR_HANDLE) { context.openUrl(HallOfFame.AUTHOR_URL) }
         CommunityChip(Icons.GitHub, "★ " + (stars.count?.let(GitHubStars::label) ?: "")) { context.openUrl(GitHubStars.REPO_URL) }
         CommunityChip(Icons.X, stringResource(R.string.settings_hall_of_fame), onHallOfFame)
+        CommunityChip(Icons.GitHub, HallOfFame.FORK_HANDLE) { context.openUrl(HallOfFame.FORK_URL) }
+        CommunityChip(Icons.Attach, HallOfFame.FORK_SITE) { context.openUrl(HallOfFame.FORK_SITE_URL) }
     }
 }
 

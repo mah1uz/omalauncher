@@ -74,6 +74,10 @@ object HallOfFame {
     const val TAG = "HallOfFame"
     const val AUTHOR_HANDLE = "@simonschubert"
     const val AUTHOR_URL = "https://x.com/simonschubert"
+    const val FORK_HANDLE = "mah1uz"
+    const val FORK_URL = "https://github.com/mah1uz"
+    const val FORK_SITE = "mah1uz.netlify.app"
+    const val FORK_SITE_URL = "https://mah1uz.netlify.app"
     const val LIST_ASSET = "halloffame.txt"
     const val PAGE_ASSET = "halloffame.html"
 
