@@ -1,8 +1,39 @@
 # Omalauncher for older Android
 
+**Turn an old tablet into a desk companion.** Put it on a stand, plug it in and
+it shows the date, the weather and your wallpaper, with your apps one tap away.
+
+No AI agents, no Linux, no account and no root. Install the APK and use it.
+
 This is a version of [Omalauncher](https://github.com/SimonSchubert/omalauncher)
-by Simon Schubert for older phones and tablets, Android 7 to 9. It is not the
-official app.
+by Simon Schubert for Android 7 to 9. It is not the official app.
+
+## Use it as a desk display
+
+1. Install the APK (see below) and finish the first-run setup. Leave Linux
+   unchecked.
+2. Make it the home screen: Android **Settings → Apps → Default app settings →
+   Launcher**.
+3. In the launcher's **Settings → style**, pick a theme and wallpaper, and hide
+   the status bar for a clean screen.
+4. In **Settings → pages**, keep the widgets you want and remove the ones that
+   say "needs Linux".
+5. To keep the screen on while it charges, turn on **Stay awake** in Android's
+   Developer options.
+
+Tap the bar at the bottom and type to open an app.
+
+## Limits
+
+- Linux, the terminal, coding agents and widgets that run commands do not work
+  in this build. Buttons offering to install Linux are left over from the
+  original app.
+- On Android 7, app shortcuts, pausing a work profile and animated images are not
+  available.
+- Some symbols may be missing from the launcher's font.
+- Voice input, adding widgets and the update notice are untested.
+
+## Tested on and installing
 
 Tested on one device: a Huawei MediaPad T3 10 (AGS-L09) with Android 7.0. Other
 devices and Android versions are untested.
@@ -13,8 +44,6 @@ devices and Android versions are untested.
   64-bit ARM (arm64) devices with Android 7 to 9.
 - **Update:** Settings shows an update when a newer release is out here. It opens
   the release page; download the APK and open it. Your setup is kept.
-- Linux, the terminal and coding agents are not included in this build.
-- On Android 7, app shortcuts and animated images are not available.
 - License: you may install and use the APKs released here. The changes in this
   version are otherwise all rights reserved, see [LICENSE](LICENSE). The
   original Omalauncher is MIT.
